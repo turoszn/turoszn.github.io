@@ -1,0 +1,14 @@
+# Display names + landing paths for each series collection. Used by the series
+# layout, the series-nav include, and the site nav so the labels live in one place.
+fleet_triage:
+  name: "Fleet Triage"
+  path: /fleet-triage/
+under_the_hood:
+  name: "Under the Hood"
+  path: /under-the-hood/
+decalogue:
+  name: "Decalogue"
+  path: /decalogue/
+field_guide:
+  name: "Field Guide"
+  path: /field-guide/

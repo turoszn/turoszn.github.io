@@ -171,3 +171,54 @@ h3:hover .anchor-link { opacity: 0.45; }
   margin-top: 2.5rem;
   padding-top: 1rem;
 }
+
+// ── tl;dr callout (series pages) ──────────────────────────────────────────
+// A simple bordered box at the top of each part. Works in light and dark via
+// the shared palette variables.
+.tldr {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--brand);
+  border-radius: 6px;
+  padding: 0.9rem 1.1rem;
+  margin: 1.5rem 0 2.25rem;
+}
+.tldr-label {
+  margin: 0 0 0.3rem;
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tldr-body { margin: 0; }
+
+// ── Series navigation (foot of each part) ─────────────────────────────────
+.series-nav {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.95em;
+}
+.series-nav-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.series-nav-list { margin: 0 0 1.1rem; padding-left: 1.4rem; }
+.series-nav-list li { margin-bottom: 0.3rem; }
+.series-nav-list .is-current { color: var(--muted); }
+.series-nav-adjacent {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.series-nav-adjacent .series-next { margin-left: auto; text-align: right; }
+
+// ── Series index page ─────────────────────────────────────────────────────
+.series-index { margin: 1.75rem 0; padding-left: 1.4rem; }
+.series-index li { margin-bottom: 0.75rem; }
+.series-index-tldr { display: block; font-size: 0.9em; color: var(--muted); }

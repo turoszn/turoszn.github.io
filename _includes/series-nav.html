@@ -1,0 +1,42 @@
+{%- comment -%}
+  Series navigation, rendered at the foot of each series part.
+  Sorts the current page's collection by `order`, hides parts marked
+  `status: draft`, highlights the current part, and offers prev / next.
+{%- endcomment -%}
+{%- assign series_key = page.series -%}
+{%- assign series_meta = site.data.series[series_key] -%}
+{%- assign all_parts = site[series_key] | sort: "order" -%}
+{%- assign parts = all_parts | where_exp: "p", "p.status == 'published'" -%}
+
+{%- assign cur = 0 -%}
+{%- for p in parts -%}
+  {%- if p.url == page.url -%}{%- assign cur = forloop.index0 -%}{%- endif -%}
+{%- endfor -%}
+
+<nav class="series-nav" aria-label="{{ series_meta.name | default: 'Series' }} navigation">
+  <p class="series-nav-label">{{ series_meta.name | default: 'Series' }}</p>
+  <ol class="series-nav-list">
+    {%- for p in parts -%}
+      <li{% if p.url == page.url %} class="is-current" aria-current="true"{% endif %}>
+        {%- if p.url == page.url -%}
+          {{ p.title }}
+        {%- else -%}
+          <a href="{{ p.url | relative_url }}">{{ p.title }}</a>
+        {%- endif -%}
+      </li>
+    {%- endfor -%}
+  </ol>
+
+  <div class="series-nav-adjacent">
+    {%- assign prev_i = cur | minus: 1 -%}
+    {%- assign next_i = cur | plus: 1 -%}
+    {%- if cur > 0 -%}
+      {%- assign prev = parts[prev_i] -%}
+      <a class="series-prev" href="{{ prev.url | relative_url }}">&larr; {{ prev.title }}</a>
+    {%- endif -%}
+    {%- if next_i < parts.size -%}
+      {%- assign next = parts[next_i] -%}
+      <a class="series-next" href="{{ next.url | relative_url }}">{{ next.title }} &rarr;</a>
+    {%- endif -%}
+  </div>
+</nav>

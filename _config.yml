@@ -4,8 +4,9 @@ tagline: "Structural notes on LLM and agentic system security"
 description: >-
   Where LLM and agentic systems fail structurally — and how to say what
   you actually built.
-author:
-  name: Nate
+# A scalar, not a hash: minima's footer prints `site.author` raw, so a hash here
+# renders as `{"name"=>"Nate"}`. jekyll-seo-tag accepts a plain string too.
+author: Nate
 
 # The repo is named "turoszn.github.io" and matches the account, so GitHub Pages
 # serves it as a USER site at the domain root: https://turoszn.github.io
@@ -28,15 +29,48 @@ plugins:
   - jekyll-feed          # RSS at /feed.xml
   - jekyll-seo-tag       # meta + Open Graph tags
 
+# ── Collections (series) ──────────────────────────────────────────────
+# Series pages are reference material read in order: undated, not in the RSS
+# feed, each sorted by its `order` front matter (not by filename or date).
+collections:
+  fleet_triage:
+    output: true
+    permalink: /fleet-triage/:name/
+  under_the_hood:
+    output: true
+    permalink: /under-the-hood/:name/
+  decalogue:
+    output: true
+    permalink: /decalogue/:name/
+  field_guide:
+    output: true
+    permalink: /field-guide/:name/
+
+# Every series document renders with the `series` layout, so individual files
+# don't carry a `layout:` line.
+defaults:
+  - scope: { path: "", type: fleet_triage }
+    values: { layout: series }
+  - scope: { path: "", type: under_the_hood }
+    values: { layout: series }
+  - scope: { path: "", type: decalogue }
+    values: { layout: series }
+  - scope: { path: "", type: field_guide }
+    values: { layout: series }
+
 # ── Theme (minima) ────────────────────────────────────────────────────
 minima:
   skin: classic          # light. swap to "auto" later for prefers-color-scheme dark
   social_links: []       # keep empty — no chrome
 show_excerpts: true
-header_pages: []         # add pages here for nav links later, e.g. [about.md]
+# Nav links (besides the site title, which links home). A series joins the nav
+# only once it has at least one published part.
+header_pages:
+  - fleet-triage/index.md
 
 exclude:
   - Gemfile
   - Gemfile.lock
   - vendor
   - README.md
+  - plan.md              # internal planning notes, also git-ignored
