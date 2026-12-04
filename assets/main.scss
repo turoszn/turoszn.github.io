@@ -66,8 +66,12 @@ h1, h2, h3, h4, h5, h6 { color: var(--heading); }
 
 hr { background-color: var(--border); }
 
-table th, table td { border-color: var(--border); }
-table th { background-color: var(--surface); }
+// minima compiles a fixed dark-grey `table { color }` from the light-mode text
+// colour, which is unreadable on the dark surfaces — drive it from the palette.
+table,
+table th,
+table td { color: var(--text); border-color: var(--border); }
+table th { color: var(--heading); background-color: var(--surface); }
 table tr:nth-child(even) { background-color: var(--surface); }
 
 // The mobile nav menu paints a solid panel — keep it on-theme.
@@ -115,21 +119,40 @@ blockquote {
   color: var(--text);
 }
 
-// Inline code + code blocks: distinct from prose without shouting.
+// Inline code: distinct from prose without shouting.
 code {
   background: var(--code-bg);
   padding: 0.1em 0.35em;
   border-radius: 3px;
   font-size: 0.9em;
 }
+
+// Fenced code blocks. minima's rouge stylesheet paints the container a pale
+// colour via `.highlighter-rouge .highlight` (two classes, so it outranks a
+// single-class override) — match those selectors to keep it on the dark theme.
 pre,
 .highlight,
-pre.highlight {
+pre.highlight,
+.highlighter-rouge,
+.highlighter-rouge .highlight,
+figure.highlight {
   background: var(--code-bg);
   border-color: var(--border);
   color: var(--text);
 }
 pre { line-height: 1.45; }
+
+// Inside a <pre>, <code> is inline: our inline-code background would tile a
+// separate box behind every wrapped line. Reset it so the block reads as one.
+pre code,
+.highlight code {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: inherit;
+  color: inherit;
+}
 
 // Table of contents (kramdown emits it with id="markdown-toc").
 #markdown-toc {
