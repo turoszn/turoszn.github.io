@@ -13,12 +13,9 @@ Fleets]({% post_url 2026-09-16-category-error-agentic-fleets %}) — which argue
 that agentic fleets stake their safety on a question their runtime cannot
 answer. This series is the practical half.
 
-{%- assign parts = site.fleet_triage | where_exp: "p", "p.status == 'published'" | sort: "order" -%}
+<!-- A raw HTML block, so it must be preceded by a blank line and must NOT use
+     Liquid whitespace trimming (-%}) on the line before <ol> — that would strip
+     the blank line and kramdown would render the tags as literal text. -->
 <ol class="series-index">
-{%- for p in parts -%}
-  <li>
-    <a href="{{ p.url | relative_url }}">{{ p.title }}</a>
-    {%- if p.tldr %}<span class="series-index-tldr">{{ p.tldr }}</span>{% endif -%}
-  </li>
-{%- endfor -%}
-</ol>
+{% assign parts = site.fleet_triage | where_exp: "p", "p.status == 'published'" | sort: "order" %}{% for p in parts %}<li><a href="{{ p.url | relative_url }}">{{ p.title }}</a>{% if p.tldr %}<span class="series-index-tldr">{{ p.tldr }}</span>{% endif %}</li>
+{% endfor %}</ol>
