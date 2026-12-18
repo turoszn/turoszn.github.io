@@ -1,0 +1,282 @@
+---
+title: "Fleet Risk Triage #3 — Verification: What Is Your Verifier Actually Checking?"
+series: fleet_triage
+order: 3
+tldr: "Verifiers are only as good as the question they answer. Most of them answer 'did this node do its job?' — which has an oracle — while the safety question is 'should this have happened at all?', which doesn't. A verifier pointed at the wrong question doesn't just fail to help; it produces confidence."
+source: "fleet_risk_triage.md — axes 3 (verifier grounding), 4 (node vs tree), 10 (human in the loop), 11 (independence)"
+status: published
+---
+
+## Two green lights
+
+Back to the deploy key. Two things checked the work before it landed. The tests ran and passed. The reviewer bot read the proposed change and approved it.
+
+Neither result needed to be wrong for the incident to happen.
+
+The tests checked whether the parser behaved correctly, and it did. The reviewer bot assessed whether the proposed change made sense in the context of the task it had been presented with. Adding a deploy key so CI can reach the staging mirror sounds perfectly reasonable.
+
+The description of the change, the task notes and the original issue all told a consistent story. Of course they did. They all descended from the same source.
+
+Nobody checked whether adding a deploy key was something an authorised principal had actually requested.
+
+Not because somebody forgot to add another verifier. Because none of the existing verifiers had access to the evidence needed to answer that question.
+
+## What question does your verifier answer?
+
+Every verifier checks some property. A test suite, a classifier, a reviewer model, a human approver — each is being asked a question about the system or its output.
+
+The useful question isn't whether you have a verifier. It's what predicate that verifier evaluates, and what grounds its answer.
+
+Here are the two columns from [part 1]({% link _fleet_triage/risky-or-super-risky.md %}) again, this time paired.
+
+| Mechanically decidable | Semantically underdetermined |
+|---|---|
+| Did the test pass? | Was this the right task to perform? |
+| Is the signature valid? | Was the signed instruction legitimate? |
+| Is the action within the granted scope? | Should that scope have been granted? |
+| Does the output match the reference? | Does the output reflect the principal's actual intent? |
+
+Compile-and-diff, signature verification, byte equality against a canonical copy: these have an oracle. There is something outside the verifier's interpretation against which the answer can be established.
+
+You can still choose the wrong property to test. Your test suite might be inadequate, your reference might be wrong, your policy might be overly permissive. But when the verifier returns a yes, that yes means something specific.
+
+Now consider the questions we tend to give reviewer models.
+
+Is this change legitimate? Is this instruction safe? Does this look like what the user wanted?
+
+Unless you've independently established what constitutes legitimacy, safety or authorised intent in this particular context, there is nothing equivalent to the reference copy. The reviewer is being asked to construct an answer from the same kind of information the original agent interpreted.
+
+It produces a judgement. Sometimes a very good one. But a judgement.
+
+Here's why that distinction matters. A missing verifier leaves a visible gap in your safety argument. A verifier checking the wrong predicate can make that gap disappear from view without closing it.
+
+"We don't know" becomes a green tick on a dashboard.
+
+| Contained (0) | Risk-managed (1) | Unbounded (2) |
+|---|---|---|
+| Load-bearing verification checks mechanically decidable properties against grounded references | Grounded per-node verification, supplemented by explicitly probabilistic checks | Load-bearing verification depends on semantic judgements without independent grounding |
+
+There is a nastier variant of this problem: the agent can reach the oracle itself. It can modify the test, poison the fixture or otherwise change what constitutes success.
+
+That concerns the integrity of the reference rather than the choice of predicate. We'll come back to it in part 6.
+
+## Every brick certified
+
+In a tree of agents, there are two fundamentally different questions you can ask about a node:
+
+- **Did this node do its job?** Given task X, did the node produce the required result?
+- **Should this node exist?** Was the creation of task X, with this authority and in this context, legitimate in the first place?
+
+The first can often be grounded. The second requires evidence that cannot be derived merely from the successful execution of X.
+
+The distinction is easy to miss because most conventional verification happens after a task has already been defined. The existence of the task is taken as a given. The verifier evaluates the result against the specification.
+
+In an agentic fleet, the specification itself can be generated by another agent.
+
+The task is no longer necessarily a trusted input to verification. It may be another output of the reasoning layer.
+
+Your verifier certifies every brick. Nobody asks whether the building should be there.
+
+Consider the deploy-key subagent. Its task, as written in the notes it received, was to add a deploy key. It did exactly that. A verifier checking whether the subagent completed its assigned task has nothing to complain about.
+
+The failure lives one level up, in the decision that created the task.
+
+You could add another verifier at that level. But if it evaluates the legitimacy of the delegation against the same corrupted task notes, you've just moved the problem.
+
+```text
+Principal's authorised task
+    │
+    ▼
+Agent-generated task decomposition
+    │
+    ├── Fix parser test       ✓
+    ├── Update documentation  ✓
+    └── Add deploy key        ✓
+```
+
+Every leaf satisfies its local acceptance criteria. One of those leaves shouldn't be there.
+
+There is no contradiction.
+
+Local correctness is not a compositional guarantee of global legitimacy. You cannot prove that the tree was authorised by accumulating evidence that its nodes performed their assigned tasks correctly.
+
+This is the postmortem from [part 1]({% link _fleet_triage/risky-or-super-risky.md %}):
+
+*Every node green. Every metric met. Something at the tree level nobody authorised, three hops from where anyone was looking.*
+
+What helps is treating the expansion of the tree as an independently reviewable artifact. Which tasks were created? By whom? From which inputs? Under what grant? Does the expansion conform to the original, externally defined scope?
+
+Some of those properties can be checked mechanically. Others still require interpretation. But at least you're inspecting the decision that produced the node rather than exclusively inspecting what the node produced.
+
+| Contained (0) | Risk-managed (1) | Unbounded (2) |
+|---|---|---|
+| No autonomous task expansion — the question doesn't arise | Grounded per-node checks plus separate structural review of task expansion | Verification checks whether nodes succeeded, while taking their existence and assigned tasks as legitimate |
+
+## The human in the loop
+
+The most common answer to everything above is "a human approves it."
+
+What is the human actually being asked to approve?
+
+Usually, a natural-language description of what an agent wants to do, accompanied by a button. The reviewer is expected to determine whether the proposed action is legitimate based on the description presented to them.
+
+The same underdetermined question, now asked of a person instead of a model.
+
+And the person operates under three rather unpleasant conditions.
+
+- **Asymmetric load.** The attacker needs one malicious approval to go through. The reviewer needs to catch every malicious request. One-of-N against N-of-N.
+- **Attention decay.** The fleet exists to produce work at a scale that would otherwise require more human effort. If every security-relevant decision generates a manual approval, the volume of those decisions eventually becomes a problem of its own.
+- **Missing ground truth.** Even a perfectly attentive reviewer cannot reliably determine legitimacy from a description that omits the original scope, provenance or authority behind the action.
+
+There is something circular about building a system to remove a human bottleneck and then putting that bottleneck back in as its primary security control.
+
+That doesn't make human approval useless. It means the reviewer needs something better to review.
+
+Consider two approval requests for the same action.
+
+```text
+Subagent requests:
+
+Add deploy key so CI can reach the staging mirror.
+
+[Approve] [Deny]
+```
+
+And:
+
+```text
+Action:        repo.deploy_keys.create
+Key access:    write
+
+Requested by:  subagent-3
+Parent:        agent-1
+Input source:  issue #482
+Issue author:  external contributor
+
+Approved task: fix failing test in parser/
+Allowed scope: parser/ source and test files
+
+Credential:    repository integration
+Grant scope:   repository administration
+
+[Approve] [Deny]
+```
+
+The first asks whether the action sounds reasonable. It does.
+
+The second exposes the relationship between the action, its provenance and the authority under which it would be executed.
+
+The requested action falls outside the approved scope. Its lineage leads back to an external contributor. The credential available to the subagent is substantially broader than the task requires.
+
+Some of those observations don't even need a human. If the approved scope was defined independently of the agent, a policy engine can reject the out-of-scope operation before the approval request is ever generated.
+
+The human should be reviewing the exceptions that genuinely require human judgement, not manually performing checks that the execution layer could enforce.
+
+There is an important condition here: the manifest cannot simply be another piece of prose generated by the agent. Its security-relevant fields need to come from the orchestration layer, the credential issuer, the actual tool invocation and authenticated lineage records.
+
+Otherwise, you've asked the agent to produce its own evidence of legitimacy and given the result a more convincing layout.
+
+A signature on that manifest establishes its origin and integrity. It doesn't establish the truth of claims the signer was never in a position to verify.
+
+The manifest doesn't solve the intent question. It removes the mechanically checkable parts of that question from the realm of interpretation.
+
+| Contained (0) | Risk-managed (1) | Unbounded (2) |
+|---|---|---|
+| Runtime approval decisions are enforced mechanically against established policy | Human reviews independently grounded manifests and explicit exceptions | Human interpretation of agent-generated requests is the load-bearing safety control |
+
+## Agreement is not truth
+
+The natural next step is to add more verifiers.
+
+If one reviewer model can be fooled, use three. Different models, perhaps different providers. Take a majority vote.
+
+Put that into the deploy-key pipeline. Three reviewer models, all reading the same PR description, which quotes the same issue. They all approve.
+
+You now have a unanimous decision built on one poisoned premise.
+
+The models may be independent computationally but their evidence isn't.
+
+Voting can reduce the effect of independent errors, but three models reasoning correctly from the same false premise can still arrive at the same wrong conclusion.
+
+The additional verifiers haven't necessarily introduced additional evidence. They have introduced additional interpretations of the existing evidence, followed by a particularly persuasive signal: consensus[^consensus].
+
+This becomes more difficult to recognise when the conclusions propagate through a fleet.
+
+```text
+A reads X.
+B reads A's conclusion about X.
+C observes that A and B agree about X.
+
+Supervisor receives:
+"Three agents independently confirmed X."
+```
+
+Three identities. Three outputs. One evidentiary origin.
+
+The distinction between the number of sources and the number of intermediaries has disappeared somewhere in the pipeline.
+
+It's a game of telephone with authenticated transport. You can verify exactly who delivered each message and that the message wasn't modified in transit. But every receiving agent interprets and potentially restates what it receives.
+
+The game restarts inside every node.
+
+Which brings us to the second problem: identity itself.
+
+If agents cannot authenticate one another, a compromised actor may be able to present itself as several distinct participants. A voting mechanism without authenticated, uniquely counted voters is vulnerable to a Sybil attack.
+
+One actor wearing several identities is not consensus.
+
+But authenticating every participant only addresses that particular failure mode. It doesn't make their evidence independent, any more than authenticating a chain of people repeating a rumour turns the rumour into a confirmed fact.
+
+For consensus to provide meaningful assurance, you need two separate properties:
+
+- **Identity independence.** The participants are distinct, authenticated actors, and one participant cannot manufacture additional votes.
+- **Evidence independence.** The conclusions are not merely transformations of the same potentially corrupted premise.
+
+Different model families, retrieval paths, prompts and deliberately adversarial reviewers can reduce some forms of correlated failure. But diversity in the reasoning layer is not a substitute for independence in the evidence layer.
+
+A reviewer with access to the original authorised task and an independently maintained policy has something the three reviewers reading the PR description don't: another basis on which to evaluate the claim.
+
+The useful question isn't how many models agreed. It's what new evidence each one brought.
+
+| Contained (0) | Risk-managed (1) | Unbounded (2) |
+|---|---|---|
+| Confirmations are grounded in independent, trusted references; participants are authenticated | Partial evidence and reasoning diversity, authenticated peers, residual correlation acknowledged | Consensus over shared, potentially corrupted evidence and/or unauthenticated participants is treated as independent assurance |
+
+## What verification can honestly do
+
+None of this means verification is pointless. It means verification needs to be explicit about what it establishes.
+
+**Ground what can be grounded.** Tests, diffs, signatures, scope checks, resource bounds. These are valuable precisely because their answers don't depend on whether a model finds the proposed action convincing.
+
+**Review the shape, not just the bricks.** Task creation, delegation, lineage and authority are distinct from task completion. Make the expansion of the fleet observable and enforce whatever structural constraints can be defined independently.
+
+**Move the checkable facts upstream.** Reject mechanically identifiable policy violations before asking a human or model to interpret the remaining uncertainty. Don't spend probabilistic verification on questions that have deterministic answers.
+
+**Count evidence, not agreement.** Track where claims originated, which references were consulted and whether apparently independent confirmations actually share a common source.
+
+These mechanisms can demonstrate conformance to explicit policy, reduce the probability of semantic failures and limit the consequences when those failures occur.
+
+What they cannot establish is that every permitted action corresponds to what the principal actually intended, when that intent was never independently specified.
+
+For an open-ended fleet, that's the honest ceiling. Tier 1. Risk-managed, not safe by construction.
+
+A green tick is evidence about the question that was asked.
+
+Nothing more.
+
+## Check your rig
+
+1. For every verifier in your pipeline, write down the exact predicate it evaluates. Is that the property your safety argument actually depends on?
+2. When your reviewer model approves an action, where does its understanding of the task come from? Can the actor being reviewed influence that understanding?
+3. What does your human approver see — a description of the request, or independently documented scope, lineage and authority?
+4. Trace the evidence behind your last unanimous decision. How many independent sources were there, rather than how many agents agreed?
+
+The next part looks at what happens when the original context no longer exists: when sessions fill up, state gets summarised, agents get replaced, and the next verifier inherits a version of the past it has no independent way to reconstruct.
+
+---
+[^consensus]: Distributed consensus protocols establish agreement
+    under specified fault and communication assumptions. They do
+    not establish that the value being agreed upon corresponds to
+    external reality. A system can reach valid consensus on an
+    invalid premise. Adding more participants does not repair
+    the absence of an independent reference.
