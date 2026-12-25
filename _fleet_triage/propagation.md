@@ -107,7 +107,7 @@ These are separate effects. Amplification determines how far a single corrupted 
 
 And a tree is the relatively pleasant case. Add lateral communication and carried-state rotation, and the execution topology stops being a tree. Corruption can move between branches, survive the eviction of individual agents, and reappear in contexts that never encountered the original injection.
 
-The actor that introduced the corruption doesn't need to exist anymore. <!-- LINK: fleet-triage/04-time-and-state -->
+The actor that introduced the corruption doesn't need to exist anymore. That's the subject of [part 4]({% link _fleet_triage/time-and-state.md %}).
 
 | Contained (0) | Risk-managed (1) | Unbounded (2) |
 |---|---|---|
