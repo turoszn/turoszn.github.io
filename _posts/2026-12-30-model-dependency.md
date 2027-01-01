@@ -2,7 +2,6 @@
 layout: post
 title: "Your model is a dependency. Don't trust it anyway."
 date: 2026-12-30
-categories: [general]
 tags: [llm-security, supply-chain, ml-bom, open-weights, backdoors]
 description: "A model can have valid signatures, clean benchmarks, and malicious behavior. What model supply-chain compromise means for self-hosted AI, agentic fleets, and security architecture."
 ---
